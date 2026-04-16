@@ -111,13 +111,12 @@ function onBreakerTypeChange(newId) {
   if (!BREAKER_DATA[newId]) return;
   ACTIVE_BREAKER_ID = newId;
 
-  // Update header breaker label
   const hdrBreaker = document.getElementById('hdrBreaker');
   if (hdrBreaker) hdrBreaker.textContent = BREAKER_INFO.headerLabel;
 
-  // Update header subtitle
   const logoSub = document.querySelector('.logo-sub');
   if (logoSub) logoSub.textContent = getActiveBreakerLabel().toUpperCase() + ' · POWERGRID';
+  if (typeof syncNavBreakerTypeSelect === 'function') syncNavBreakerTypeSelect();
 
   // Re-render the Breaker Type page
   renderBreakerInfo();

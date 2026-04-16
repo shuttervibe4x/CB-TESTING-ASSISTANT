@@ -29,7 +29,8 @@
 <!-- NAV -->
 <nav class="nav">
   <div class="nav-inner">
-    <button class="nav-btn active" onclick="showPage('pg-select',this)">① Breaker Type</button>
+    <button class="nav-btn active" id="navBreakerBtn" onclick="onNavBreakerTypeClick(this)">Breaker Type</button>
+    <select id="navBreakerType" class="nav-breaker-select" aria-label="Breaker Type"></select>
     <button class="nav-btn" onclick="showPage('pg-safety',this)">② Safety Check</button>
     <button class="nav-btn" onclick="showPage('pg-guide',this)">③ Testing Guide</button>
     <button class="nav-btn" onclick="showPage('pg-input',this)">④ Enter Results</button>
