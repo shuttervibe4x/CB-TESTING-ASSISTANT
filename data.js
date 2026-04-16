@@ -297,12 +297,13 @@ const SAFETY_CHECKS = {
     title: 'HV ISOLATION & EARTHING',
     icon: '🛡️',
     items: [
-      '400kV breaker isolated — both bus-side and line-side isolators in OPEN position',
-      'Earth switch closed on bus side (confirmed physically, not from SCADA)',
-      'Earth switch closed on line side (confirmed physically)',
+      '400 kV breaker isolated — both bus-side and line-side isolators in OPEN position',
+      'AC and DC supplies to the isolators must be switched OFF. ',
+      'Earth switch closed on bus side (physically confirmed)',
+      'Earth switch closed on line side (physically confirmed)',
       'Portable earthing clamps applied at test points (both L and B terminals)',
-      'LOTO (Lock-Out Tag-Out) applied — Danger tags placed on isolator operating handles',
-      'Clearance Certificate obtained from Shift-In-Charge / Control Room',
+      'LOTO (Lock-Out Tag-Out) applied — danger tags placed on isolator operating handles',
+      'PTW/SFT obtained from RTAMC / Control Room',
     ]
   },
   controlSupply: {
