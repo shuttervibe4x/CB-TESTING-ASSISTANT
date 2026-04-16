@@ -141,6 +141,22 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:1
 .ft{resize:vertical;min-height:72px;}
 .fi-note{font-size:11px;color:var(--text3);margin-top:4px;font-family:var(--mono);}
 
+/* BREAKER TYPE DROPDOWN */
+.breaker-type-dropdown{
+  padding:12px 16px;font-size:15px;font-family:var(--head);font-weight:600;
+  color:var(--navy);border:2px solid var(--navy);border-radius:var(--radius);
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%231a2744' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;
+  background-size:12px 8px; cursor:pointer;
+  transition:border-color .2s,box-shadow .2s;
+}
+.breaker-type-dropdown:focus{
+  border-color:var(--blue);
+  box-shadow:0 0 0 4px rgba(37,99,235,.15);
+}
+.breaker-type-dropdown:hover{
+  border-color:var(--blue);
+}
+
 /* BUTTONS */
 .btn{
   padding:9px 22px;border:none;cursor:pointer;border-radius:var(--radius-sm);

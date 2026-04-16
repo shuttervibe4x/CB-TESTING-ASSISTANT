@@ -1,93 +1,291 @@
 // ============================================================
 //  data.js — ALL BREAKER DATA (EDIT THIS FILE TO FEED MORE DATA)
-//  CGL 400kV CB Testing Assistant
+//  CB Testing Assistant — Multi-Breaker Support
 // ============================================================
 //
 // ⭐ THIS IS THE SINGLE FILE YOU EDIT TO ADD/CHANGE DATA
 //
-// To add a new breaker model, duplicate an existing data block
-// and modify the values. The UI automatically adapts.
+// To add a new breaker model, add a new entry to BREAKER_TYPES
+// and a corresponding data block in BREAKER_DATA. The UI
+// automatically adapts via the Breaker Type dropdown.
 // ============================================================
 
 // ============================================================
-//  SECTION 1: BREAKER NAMEPLATE DATA
-//  → Used in: Page 1 (Breaker Info)
-//  → To add more rows, add objects to the array
+//  SECTION 0: BREAKER TYPE DEFINITIONS
+//  → Used in: Page 1 (Breaker Type dropdown)
+//  → The first entry with `default: true` is pre-selected
 // ============================================================
-const BREAKER_INFO = {
-  headerLabel: '245kV · CGL · SFM-40S · 40kA',
-  nameplate: [
-    { param: 'Model / Type', value: '200-SFM-40S, Class C2 M2', bold: true },
-    { param: 'Rated Voltage', value: '245 kV' },
-    { param: 'Rated Frequency', value: '50 Hz' },
-    { param: 'Rated Normal Current', value: '4000 A (assumed) / 125A aux' },
-    { param: 'Rated Short-Circuit Breaking', value: '40 kA', bold: true },
-    { param: 'First Pole to Clear Factor', value: '1.3' },
-    { param: 'Rated Opening Voltage', value: '110 V DC', bold: true },
-    { param: 'Rated Closing Voltage', value: '110 V DC', bold: true },
-    { param: 'SF6 Gas Pressure (20°C)', value: '8 kg/cm² abs', bold: true },
-    { param: 'Gas Weight', value: '24 kg' },
-    { param: 'Rated Charging Current', value: '125 A' },
-    { param: 'Line Charging', value: '0–0.3 SEC (CO to 3 min CO)' },
-    { param: 'Operating Sequence', value: 'O – 0.3s – CO – 3min – CO', bold: true },
-    { param: 'Standard', value: 'IEC 62271-100' },
-    { param: 'Customer', value: 'Power Grid Corporation of India Ltd.' },
-  ]
+const BREAKER_TYPES = [
+  { id: 'cgl_sfm40a',      label: '400kV CGL SFM-40A',        default: true },
+  { id: 'siemens_3ap2fi',   label: '400kV Siemens 3AP2FI'                    },
+  { id: 'siemens_3ap1fi',   label: '245kV Siemens 3AP1FI'                    },
+  { id: 'abb_ltb245e1',     label: '245kV ABB LTB 245E1'                     },
+];
+
+// Currently selected breaker type ID (mutable — changed by dropdown)
+let ACTIVE_BREAKER_ID = BREAKER_TYPES.find(b => b.default)?.id || BREAKER_TYPES[0].id;
+
+// ============================================================
+//  SECTION 1: PER-BREAKER DATA (nameplate, coils, limits)
+//  → Each key matches a BREAKER_TYPES[].id
+//  → To add a new breaker, duplicate a block and change values
+// ============================================================
+const BREAKER_DATA = {
+
+  // ────────────────────────────────────────────
+  // 400kV CGL SFM-40A (DEFAULT)
+  // ────────────────────────────────────────────
+  cgl_sfm40a: {
+    headerLabel: '400kV · CGL · SFM-40A · 40kA',
+    nameplate: [
+      { param: 'Model / Type', value: '200-SFM-40A, Class C2 M2', bold: true },
+      { param: 'Rated Voltage', value: '420 kV (400kV system)' },
+      { param: 'Rated Frequency', value: '50 Hz' },
+      { param: 'Rated Normal Current', value: '4000 A / 125A aux' },
+      { param: 'Rated Short-Circuit Breaking', value: '40 kA', bold: true },
+      { param: 'First Pole to Clear Factor', value: '1.3' },
+      { param: 'Rated Opening Voltage', value: '110 V DC', bold: true },
+      { param: 'Rated Closing Voltage', value: '110 V DC', bold: true },
+      { param: 'SF6 Gas Pressure (20°C)', value: '7.0 bar (abs)', bold: true },
+      { param: 'Gas Weight', value: '~30 kg per pole' },
+      { param: 'Operating Sequence', value: 'O – 0.3s – CO – 3min – CO', bold: true },
+      { param: 'Standard', value: 'IEC 62271-100' },
+      { param: 'Customer', value: 'Power Grid Corporation of India Ltd.' },
+    ],
+    coilRelaySpecs: [
+      { designation: '52T1 / 52T2', description: 'Trip Coil 1 & 2 (per phase)', rating: '110V DC, 19Ω' },
+      { designation: '52C / 63CLX', description: 'Closing Coil / Closing Contactor', rating: '110V DC, 20Ω' },
+      { designation: '63GA / 63GB', description: 'SF6 Low Press Alarm (Stage-1)', rating: '0.05A @ 110V DC, 7.5 kg/cm²' },
+      { designation: '63AGX-A/B', description: 'SF6 Lockout (Stage-2)', rating: '0.05A @ 110V DC, 7.0 kg/cm²' },
+      { designation: '62CX', description: 'Spring Charged Contactor', rating: '4NO+2NC, 110V DC' },
+      { designation: 'M(R/Y/B)', description: 'Spring Charging Motor (3-ph)', rating: '240V AC, 650W' },
+      { designation: '52a / 52b', description: 'Aux Switch (R/Y/B phase)', rating: '3-pos, 45°, 110V DC, 10A' },
+      { designation: '47TX', description: 'Pole Discrepancy Timer', rating: '110V DC, 0.5–5s' },
+      { designation: 'K15V', description: 'Anti-Pumping Relay', rating: '110V DC, 0.5–9s' },
+      { designation: 'K3', description: 'Close Command Relay', rating: '110V DC' },
+      { designation: 'SW-1 / SW-2', description: 'Local/Remote Changeover', rating: '2-pole 240V AC' },
+      { designation: 'R1', description: 'Trip Supervision Resistor', rating: '3.3 kΩ, 35W / 2.7kΩ, 50W' },
+    ],
+    limits: {
+      open: [40, 60],       // Open time min/max in ms
+      close: [50, 80],      // Close time min/max in ms
+      poleDiff: 3,          // Max pole difference in ms
+      cr: 60,               // Contact resistance pass limit (µΩ)
+      crWarn: 100,          // Contact resistance reject limit (µΩ)
+      tc: [17, 21],         // Trip coil resistance min/max (Ω)
+      cc: [18, 22],         // Close coil resistance min/max (Ω)
+      ir: 1000,             // Insulation resistance minimum (MΩ)
+      sf6Alarm: 7.5,        // SF6 alarm threshold (kg/cm²)
+      sf6Lockout: 7.0       // SF6 lockout threshold (kg/cm²)
+    },
+    testLimitsTable: [
+      { test: 'Open Time', min: '40', max: '60', unit: 'ms', action: 'Check TC circuit / SF6' },
+      { test: 'Close Time', min: '50', max: '80', unit: 'ms', action: 'Check spring / CC circuit' },
+      { test: 'Pole Difference (Open)', min: '—', max: '3', unit: 'ms', action: 'Check individual pole mech' },
+      { test: 'Pole Difference (Close)', min: '—', max: '3', unit: 'ms', action: 'Check spring / linkage' },
+      { test: 'Contact Resistance (CR)', min: '—', max: '60', unit: 'µΩ', action: 'Clean contacts / overhaul' },
+      { test: 'CR — Investigate', min: '60', max: '100', unit: 'µΩ', action: 'Re-test, monitor' },
+      { test: 'CR — Reject', min: '>100', max: '—', unit: 'µΩ', action: 'Immediate overhaul' },
+      { test: 'Insulation Resistance (IR)', min: '1000', max: '—', unit: 'MΩ', action: 'Check moisture / contacts' },
+      { test: 'Trip Coil Resistance', min: '17', max: '21', unit: 'Ω', action: 'Replace TC if out of range' },
+      { test: 'Close Coil Resistance', min: '18', max: '22', unit: 'Ω', action: 'Replace CC if out of range' },
+      { test: 'SF6 Alarm (63GA/63GB)', min: '—', max: '7.5', unit: 'kg/cm²', action: 'Top up SF6 gas' },
+      { test: 'SF6 Lockout (63AGX)', min: '—', max: '7.0', unit: 'kg/cm²', action: 'Emergency — do not operate' },
+    ],
+  },
+
+  // ────────────────────────────────────────────
+  // 400kV Siemens 3AP2FI
+  // ────────────────────────────────────────────
+  siemens_3ap2fi: {
+    headerLabel: '400kV · Siemens · 3AP2FI · 50kA',
+    nameplate: [
+      { param: 'Model / Type', value: '3AP2FI, Dead-Tank', bold: true },
+      { param: 'Rated Voltage', value: '420 kV (400kV system)' },
+      { param: 'Rated Frequency', value: '50 Hz' },
+      { param: 'Rated Normal Current', value: '4000 A' },
+      { param: 'Rated Short-Circuit Breaking', value: '50 kA', bold: true },
+      { param: 'First Pole to Clear Factor', value: '1.3' },
+      { param: 'Rated Opening Voltage', value: '110 V DC', bold: true },
+      { param: 'Rated Closing Voltage', value: '110 V DC', bold: true },
+      { param: 'SF6 Gas Pressure (20°C)', value: '6.0 bar (abs)', bold: true },
+      { param: 'Gas Weight', value: '~45 kg per pole' },
+      { param: 'Operating Sequence', value: 'O – 0.3s – CO – 3min – CO', bold: true },
+      { param: 'Drive Type', value: 'Hydraulic Spring (stored energy)' },
+      { param: 'Standard', value: 'IEC 62271-100' },
+      { param: 'Customer', value: 'Power Grid Corporation of India Ltd.' },
+    ],
+    coilRelaySpecs: [
+      { designation: 'Y1 / Y2', description: 'Trip Coil 1 & 2 (per pole)', rating: '110V DC, 23Ω' },
+      { designation: 'Y3', description: 'Closing Coil', rating: '110V DC, 28Ω' },
+      { designation: 'S1', description: 'SF6 Density Monitor (Alarm)', rating: '5.7 bar abs @ 20°C' },
+      { designation: 'S2', description: 'SF6 Density Monitor (Lockout)', rating: '5.4 bar abs @ 20°C' },
+      { designation: 'M1', description: 'Spring Charging Motor', rating: '415V AC, 3-ph, 1.5 kW' },
+      { designation: 'S10', description: 'Spring Charged Limit Switch', rating: 'NO contact, 110V DC' },
+      { designation: '52a / 52b', description: 'Aux Switch (per pole)', rating: '12NO+12NC, 110V DC' },
+      { designation: 'K1', description: 'Anti-Pumping Relay', rating: '110V DC' },
+      { designation: 'K2', description: 'Pole Discrepancy Relay', rating: '110V DC, 0.2–5s' },
+    ],
+    limits: {
+      open: [18, 30],
+      close: [45, 70],
+      poleDiff: 3.3,
+      cr: 50,
+      crWarn: 80,
+      tc: [20, 26],
+      cc: [25, 31],
+      ir: 1000,
+      sf6Alarm: 5.7,
+      sf6Lockout: 5.4
+    },
+    testLimitsTable: [
+      { test: 'Open Time', min: '18', max: '30', unit: 'ms', action: 'Check TC circuit / hydraulic' },
+      { test: 'Close Time', min: '45', max: '70', unit: 'ms', action: 'Check spring / CC circuit' },
+      { test: 'Pole Difference (Open)', min: '—', max: '3.3', unit: 'ms', action: 'Check individual pole mech' },
+      { test: 'Pole Difference (Close)', min: '—', max: '3.3', unit: 'ms', action: 'Check spring / linkage' },
+      { test: 'Contact Resistance (CR)', min: '—', max: '50', unit: 'µΩ', action: 'Clean contacts / overhaul' },
+      { test: 'CR — Investigate', min: '50', max: '80', unit: 'µΩ', action: 'Re-test, monitor' },
+      { test: 'CR — Reject', min: '>80', max: '—', unit: 'µΩ', action: 'Immediate overhaul' },
+      { test: 'Insulation Resistance (IR)', min: '1000', max: '—', unit: 'MΩ', action: 'Check moisture / contacts' },
+      { test: 'Trip Coil Resistance (Y1/Y2)', min: '20', max: '26', unit: 'Ω', action: 'Replace TC if out of range' },
+      { test: 'Close Coil Resistance (Y3)', min: '25', max: '31', unit: 'Ω', action: 'Replace CC if out of range' },
+      { test: 'SF6 Alarm (S1)', min: '—', max: '5.7', unit: 'bar', action: 'Top up SF6 gas' },
+      { test: 'SF6 Lockout (S2)', min: '—', max: '5.4', unit: 'bar', action: 'Emergency — do not operate' },
+    ],
+  },
+
+  // ────────────────────────────────────────────
+  // 245kV Siemens 3AP1FI
+  // ────────────────────────────────────────────
+  siemens_3ap1fi: {
+    headerLabel: '245kV · Siemens · 3AP1FI · 40kA',
+    nameplate: [
+      { param: 'Model / Type', value: '3AP1FI, Live-Tank', bold: true },
+      { param: 'Rated Voltage', value: '245 kV' },
+      { param: 'Rated Frequency', value: '50 Hz' },
+      { param: 'Rated Normal Current', value: '3150 A' },
+      { param: 'Rated Short-Circuit Breaking', value: '40 kA', bold: true },
+      { param: 'First Pole to Clear Factor', value: '1.3' },
+      { param: 'Rated Opening Voltage', value: '110 V DC', bold: true },
+      { param: 'Rated Closing Voltage', value: '110 V DC', bold: true },
+      { param: 'SF6 Gas Pressure (20°C)', value: '6.0 bar (abs)', bold: true },
+      { param: 'Gas Weight', value: '~12 kg per pole' },
+      { param: 'Operating Sequence', value: 'O – 0.3s – CO – 3min – CO', bold: true },
+      { param: 'Drive Type', value: 'Spring-operated mechanism' },
+      { param: 'Standard', value: 'IEC 62271-100' },
+    ],
+    coilRelaySpecs: [
+      { designation: 'Y1 / Y2', description: 'Trip Coil 1 & 2 (per pole)', rating: '110V DC, 22Ω' },
+      { designation: 'Y3', description: 'Closing Coil', rating: '110V DC, 25Ω' },
+      { designation: 'S1', description: 'SF6 Density Monitor (Alarm)', rating: '5.6 bar abs @ 20°C' },
+      { designation: 'S2', description: 'SF6 Density Monitor (Lockout)', rating: '5.2 bar abs @ 20°C' },
+      { designation: 'M1', description: 'Spring Charging Motor', rating: '240V AC, 1-ph, 750W' },
+      { designation: 'S10', description: 'Spring Charged Limit Switch', rating: 'NO contact, 110V DC' },
+      { designation: '52a / 52b', description: 'Aux Switch (per pole)', rating: '12NO+12NC, 110V DC' },
+      { designation: 'K1', description: 'Anti-Pumping Relay', rating: '110V DC' },
+      { designation: 'K2', description: 'Pole Discrepancy Relay', rating: '110V DC, 0.5–3s' },
+    ],
+    limits: {
+      open: [20, 35],
+      close: [45, 75],
+      poleDiff: 3,
+      cr: 50,
+      crWarn: 80,
+      tc: [19, 25],
+      cc: [22, 28],
+      ir: 1000,
+      sf6Alarm: 5.6,
+      sf6Lockout: 5.2
+    },
+    testLimitsTable: [
+      { test: 'Open Time', min: '20', max: '35', unit: 'ms', action: 'Check TC circuit / mechanism' },
+      { test: 'Close Time', min: '45', max: '75', unit: 'ms', action: 'Check spring / CC circuit' },
+      { test: 'Pole Difference (Open)', min: '—', max: '3', unit: 'ms', action: 'Check individual pole mech' },
+      { test: 'Pole Difference (Close)', min: '—', max: '3', unit: 'ms', action: 'Check spring / linkage' },
+      { test: 'Contact Resistance (CR)', min: '—', max: '50', unit: 'µΩ', action: 'Clean contacts / overhaul' },
+      { test: 'CR — Investigate', min: '50', max: '80', unit: 'µΩ', action: 'Re-test, monitor' },
+      { test: 'CR — Reject', min: '>80', max: '—', unit: 'µΩ', action: 'Immediate overhaul' },
+      { test: 'Insulation Resistance (IR)', min: '1000', max: '—', unit: 'MΩ', action: 'Check moisture / contacts' },
+      { test: 'Trip Coil Resistance (Y1/Y2)', min: '19', max: '25', unit: 'Ω', action: 'Replace TC if out of range' },
+      { test: 'Close Coil Resistance (Y3)', min: '22', max: '28', unit: 'Ω', action: 'Replace CC if out of range' },
+      { test: 'SF6 Alarm (S1)', min: '—', max: '5.6', unit: 'bar', action: 'Top up SF6 gas' },
+      { test: 'SF6 Lockout (S2)', min: '—', max: '5.2', unit: 'bar', action: 'Emergency — do not operate' },
+    ],
+  },
+
+  // ────────────────────────────────────────────
+  // 245kV ABB LTB 245E1
+  // ────────────────────────────────────────────
+  abb_ltb245e1: {
+    headerLabel: '245kV · ABB · LTB 245E1 · 40kA',
+    nameplate: [
+      { param: 'Model / Type', value: 'LTB 245E1, Live-Tank', bold: true },
+      { param: 'Rated Voltage', value: '245 kV' },
+      { param: 'Rated Frequency', value: '50 Hz' },
+      { param: 'Rated Normal Current', value: '3150 A' },
+      { param: 'Rated Short-Circuit Breaking', value: '40 kA', bold: true },
+      { param: 'First Pole to Clear Factor', value: '1.3' },
+      { param: 'Rated Opening Voltage', value: '110 V DC', bold: true },
+      { param: 'Rated Closing Voltage', value: '110 V DC', bold: true },
+      { param: 'SF6 Gas Pressure (20°C)', value: '6.0 bar (abs)', bold: true },
+      { param: 'Gas Weight', value: '~14 kg per pole' },
+      { param: 'Operating Sequence', value: 'O – 0.3s – CO – 3min – CO', bold: true },
+      { param: 'Drive Type', value: 'BLG Motor-operated spring' },
+      { param: 'Standard', value: 'IEC 62271-100' },
+    ],
+    coilRelaySpecs: [
+      { designation: 'Y1 / Y2', description: 'Trip Coil 1 & 2 (per pole)', rating: '110V DC, 20Ω' },
+      { designation: 'Y3', description: 'Closing Coil', rating: '110V DC, 22Ω' },
+      { designation: 'K37', description: 'SF6 Density Monitor (Alarm)', rating: '5.6 bar abs @ 20°C' },
+      { designation: 'K38', description: 'SF6 Density Monitor (Lockout)', rating: '5.3 bar abs @ 20°C' },
+      { designation: 'M1', description: 'Spring Charging Motor', rating: '240V AC, 1-ph, 550W' },
+      { designation: 'S33', description: 'Spring Charged Limit Switch', rating: 'NO contact, 110V DC' },
+      { designation: '52a / 52b', description: 'Aux Switch (per pole)', rating: '10NO+10NC, 110V DC' },
+      { designation: 'K10', description: 'Anti-Pumping Relay', rating: '110V DC' },
+      { designation: 'K15', description: 'Pole Discrepancy Relay', rating: '110V DC, 0.5–5s' },
+    ],
+    limits: {
+      open: [22, 38],
+      close: [50, 80],
+      poleDiff: 3,
+      cr: 50,
+      crWarn: 100,
+      tc: [17, 23],
+      cc: [19, 25],
+      ir: 1000,
+      sf6Alarm: 5.6,
+      sf6Lockout: 5.3
+    },
+    testLimitsTable: [
+      { test: 'Open Time', min: '22', max: '38', unit: 'ms', action: 'Check TC circuit / mechanism' },
+      { test: 'Close Time', min: '50', max: '80', unit: 'ms', action: 'Check spring / CC circuit' },
+      { test: 'Pole Difference (Open)', min: '—', max: '3', unit: 'ms', action: 'Check individual pole mech' },
+      { test: 'Pole Difference (Close)', min: '—', max: '3', unit: 'ms', action: 'Check spring / linkage' },
+      { test: 'Contact Resistance (CR)', min: '—', max: '50', unit: 'µΩ', action: 'Clean contacts / overhaul' },
+      { test: 'CR — Investigate', min: '50', max: '100', unit: 'µΩ', action: 'Re-test, monitor' },
+      { test: 'CR — Reject', min: '>100', max: '—', unit: 'µΩ', action: 'Immediate overhaul' },
+      { test: 'Insulation Resistance (IR)', min: '1000', max: '—', unit: 'MΩ', action: 'Check moisture / contacts' },
+      { test: 'Trip Coil Resistance (Y1/Y2)', min: '17', max: '23', unit: 'Ω', action: 'Replace TC if out of range' },
+      { test: 'Close Coil Resistance (Y3)', min: '19', max: '25', unit: 'Ω', action: 'Replace CC if out of range' },
+      { test: 'SF6 Alarm (K37)', min: '—', max: '5.6', unit: 'bar', action: 'Top up SF6 gas' },
+      { test: 'SF6 Lockout (K38)', min: '—', max: '5.3', unit: 'bar', action: 'Emergency — do not operate' },
+    ],
+  },
 };
 
 // ============================================================
-//  SECTION 2: COIL & RELAY SPECIFICATIONS
-//  → Used in: Page 1 (Breaker Info)
-//  → To add more relays, add objects to the array
+//  HELPER FUNCTIONS — backward-compatible accessors
+//  Other modules use BREAKER_INFO, COIL_RELAY_SPECS, LIMITS,
+//  TEST_LIMITS_TABLE — these getters keep them working.
 // ============================================================
-const COIL_RELAY_SPECS = [
-  { designation: '52T1 / 52T2', description: 'Trip Coil 1 & 2 (per phase)', rating: '110V DC, 19Ω' },
-  { designation: '52C / 63CLX', description: 'Closing Coil / Closing Contactor', rating: '110V DC, 20Ω' },
-  { designation: '63GA / 63GB', description: 'SF6 Low Press Alarm (Stage-1)', rating: '0.05A @ 110V DC, 7.5 kg/cm²' },
-  { designation: '63AGX-A/B', description: 'SF6 Lockout (Stage-2)', rating: '0.05A @ 110V DC, 7.0 kg/cm²' },
-  { designation: '62CX', description: 'Spring Charged Contactor', rating: '4NO+2NC, 110V DC' },
-  { designation: 'M(R/Y/B)', description: 'Spring Charging Motor (3-ph)', rating: '240V AC, 650W' },
-  { designation: '52a / 52b', description: 'Aux Switch (R/Y/B phase)', rating: '3-pos, 45°, 110V DC, 10A' },
-  { designation: '47TX', description: 'Pole Discrepancy Timer', rating: '110V DC, 0.5–5s' },
-  { designation: 'K15V', description: 'Anti-Pumping Relay', rating: '110V DC, 0.5–9s' },
-  { designation: 'K3', description: 'Close Command Relay', rating: '110V DC' },
-  { designation: 'SW-1 / SW-2', description: 'Local/Remote Changeover', rating: '2-pole 240V AC' },
-  { designation: 'R1', description: 'Trip Supervision Resistor', rating: '3.3 kΩ, 35W/2.7kΩ, 50W' },
-];
+function getActiveBreaker()       { return BREAKER_DATA[ACTIVE_BREAKER_ID]; }
+function getActiveBreakerLabel()  { return (BREAKER_TYPES.find(b => b.id === ACTIVE_BREAKER_ID) || BREAKER_TYPES[0]).label; }
 
-// ============================================================
-//  SECTION 3: TEST LIMITS
-//  → Used in: Pages 1, 3, 4, 5 (validation + evaluation)
-//  → Change these values to adjust pass/fail thresholds
-// ============================================================
-const LIMITS = {
-  open: [40, 60],       // Open time min/max in ms
-  close: [50, 80],      // Close time min/max in ms
-  poleDiff: 3,          // Max pole difference in ms
-  cr: 60,               // Contact resistance pass limit (µΩ)
-  crWarn: 100,          // Contact resistance reject limit (µΩ)
-  tc: [17, 21],         // Trip coil resistance min/max (Ω)
-  cc: [18, 22],         // Close coil resistance min/max (Ω)
-  ir: 1000,             // Insulation resistance minimum (MΩ)
-  sf6Alarm: 7.5,        // SF6 alarm threshold (kg/cm²)
-  sf6Lockout: 7.0       // SF6 lockout threshold (kg/cm²)
-};
-
-// Test limits table (for display on Page 1)
-const TEST_LIMITS_TABLE = [
-  { test: 'Open Time', min: '40', max: '60', unit: 'ms', action: 'Check TC circuit / SF6' },
-  { test: 'Close Time', min: '50', max: '80', unit: 'ms', action: 'Check spring / CC circuit' },
-  { test: 'Pole Difference (Open)', min: '—', max: '3', unit: 'ms', action: 'Check individual pole mech' },
-  { test: 'Pole Difference (Close)', min: '—', max: '3', unit: 'ms', action: 'Check spring / linkage' },
-  { test: 'Contact Resistance (CR)', min: '—', max: '60', unit: 'µΩ', action: 'Clean contacts / overhaul' },
-  { test: 'CR — Investigate', min: '60', max: '100', unit: 'µΩ', action: 'Re-test, monitor' },
-  { test: 'CR — Reject', min: '>100', max: '—', unit: 'µΩ', action: 'Immediate overhaul' },
-  { test: 'Insulation Resistance (IR)', min: '1000', max: '—', unit: 'MΩ', action: 'Check moisture / contacts' },
-  { test: 'Trip Coil Resistance', min: '17', max: '21', unit: 'Ω', action: 'Replace TC if out of range' },
-  { test: 'Close Coil Resistance', min: '18', max: '22', unit: 'Ω', action: 'Replace CC if out of range' },
-  { test: 'SF6 Alarm (63GA/63GB)', min: '—', max: '7.5', unit: 'kg/cm²', action: 'Top up SF6 gas' },
-  { test: 'SF6 Lockout (63AGX)', min: '—', max: '7.0', unit: 'kg/cm²', action: 'Emergency — do not operate' },
-];
+// Backward-compatible global references (read via getter)
+Object.defineProperty(window, 'BREAKER_INFO', { get() { return getActiveBreaker(); }, configurable: true });
+Object.defineProperty(window, 'COIL_RELAY_SPECS', { get() { return getActiveBreaker().coilRelaySpecs; }, configurable: true });
+Object.defineProperty(window, 'LIMITS', { get() { return getActiveBreaker().limits; }, configurable: true });
+Object.defineProperty(window, 'TEST_LIMITS_TABLE', { get() { return getActiveBreaker().testLimitsTable; }, configurable: true });
 
 // ============================================================
 //  SECTION 4: SAFETY CHECKLIST ITEMS
